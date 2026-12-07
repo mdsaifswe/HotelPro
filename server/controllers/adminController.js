@@ -26,6 +26,7 @@ const getDashboardStats = asyncHandler(async (_req, res) => {
     activeUsers,
     bookingStatsAgg,
     revenueAgg,
+    checkedInRooms,
     recentBookings,
   ] = await Promise.all([
     Room.countDocuments(),
@@ -53,6 +54,7 @@ const getDashboardStats = asyncHandler(async (_req, res) => {
         },
       },
     ]),
+    Booking.distinct('room', { status: BOOKING_STATUSES.CHECKED_IN }),
     Booking.find()
       .populate('user', 'name email')
       .populate('room', 'title category price')
@@ -63,6 +65,8 @@ const getDashboardStats = asyncHandler(async (_req, res) => {
   const statusCounts = {
     pending: 0,
     confirmed: 0,
+    checked_in: 0,
+    checked_out: 0,
     cancelled: 0,
     completed: 0,
   };
@@ -75,8 +79,14 @@ const getDashboardStats = asyncHandler(async (_req, res) => {
   const totalBookings =
     statusCounts.pending +
     statusCounts.confirmed +
+    statusCounts.checked_in +
+    statusCounts.checked_out +
     statusCounts.cancelled +
     statusCounts.completed;
+
+  const occupiedRooms = checkedInRooms.length;
+  const occupancyRate =
+    totalRooms > 0 ? Number(((occupiedRooms / totalRooms) * 100).toFixed(1)) : 0;
 
   const totalRevenue = revenueAgg.length > 0 ? Number(revenueAgg[0].totalRevenue.toFixed(2)) : 0;
 
@@ -85,15 +95,20 @@ const getDashboardStats = asyncHandler(async (_req, res) => {
     stats: {
       totalRooms,
       availableRooms,
+      occupiedRooms,
+      occupancyRate,
       totalUsers,
       activeUsers,
       totalBookings,
       confirmedBookings: statusCounts.confirmed,
       pendingBookings: statusCounts.pending,
+      checkedInBookings: statusCounts.checked_in,
+      checkedOutBookings: statusCounts.checked_out,
       cancelledBookings: statusCounts.cancelled,
       completedBookings: statusCounts.completed,
       totalRevenue,
-      revenuePolicy: 'Sum of totalPrice for all non-cancelled bookings (pending, confirmed, completed)',
+      revenuePolicy:
+        'Sum of totalPrice for all non-cancelled bookings (pending, confirmed, checked_in, checked_out, completed)',
     },
     recentBookings,
   });
@@ -270,9 +285,21 @@ const updateBookingStatus = asyncHandler(async (req, res) => {
         booking.cancelledBy = null;
       }
 
-      // If moving to cancelled or completed, release reservation locks
+      // Record lifecycle timestamps
+      if (newStatus === BOOKING_STATUSES.CONFIRMED) {
+        booking.confirmedAt = new Date();
+      } else if (newStatus === BOOKING_STATUSES.CHECKED_IN) {
+        booking.checkedInAt = new Date();
+      } else if (newStatus === BOOKING_STATUSES.CHECKED_OUT) {
+        booking.checkedOutAt = new Date();
+      } else if (newStatus === BOOKING_STATUSES.COMPLETED) {
+        booking.completedAt = new Date();
+      }
+
+      // If moving to cancelled, checked_out, or completed, release reservation locks
       if (
         newStatus === BOOKING_STATUSES.CANCELLED ||
+        newStatus === BOOKING_STATUSES.CHECKED_OUT ||
         newStatus === BOOKING_STATUSES.COMPLETED
       ) {
         await ReservationLock.deleteMany({ booking: booking._id }, { session });

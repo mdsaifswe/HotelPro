@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   DollarSign,
+  DoorOpen,
   Users,
   XCircle,
 } from 'lucide-react';
@@ -75,14 +76,21 @@ const AdminOverviewTab = () => {
     {
       label: 'Confirmed Bookings',
       value: stats.confirmedBookings,
-      sub: 'Active confirmed stays',
+      sub: 'Ready for check-in',
       icon: CheckCircle2,
       accent: 'bg-emerald-50 text-emerald-700',
     },
     {
+      label: 'Checked-In Guests',
+      value: stats.checkedInBookings ?? 0,
+      sub: `${stats.occupancyRate ?? 0}% room occupancy`,
+      icon: DoorOpen,
+      accent: 'bg-purple-50 text-purple-700',
+    },
+    {
       label: 'Pending Bookings',
       value: stats.pendingBookings,
-      sub: 'Awaiting review/confirmation',
+      sub: 'Awaiting confirmation',
       icon: Clock,
       accent: 'bg-amber-50 text-amber-700',
     },

@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { bookingService } from '../services/bookingService';
-import { extractApiError, formatCurrency, formatDate } from '../utils/formatters';
+import { extractApiError, formatCurrency, formatDate, formatDateTime } from '../utils/formatters';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import EmptyState from '../components/common/EmptyState';
 import StatusBadge from '../components/common/StatusBadge';
@@ -162,6 +162,23 @@ const BookingDetailsPage = () => {
               <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
                 <strong className="block text-slate-900">Special Requests</strong>
                 {booking.specialRequests}
+              </div>
+            )}
+
+            {(booking.checkedInAt || booking.checkedOutAt) && (
+              <div className="grid grid-cols-1 gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-700 sm:grid-cols-2">
+                {booking.checkedInAt && (
+                  <div>
+                    <span className="font-semibold text-slate-500">Checked In:</span>{' '}
+                    <span className="text-navy-900">{formatDateTime(booking.checkedInAt)}</span>
+                  </div>
+                )}
+                {booking.checkedOutAt && (
+                  <div>
+                    <span className="font-semibold text-slate-500">Checked Out:</span>{' '}
+                    <span className="text-navy-900">{formatDateTime(booking.checkedOutAt)}</span>
+                  </div>
+                )}
               </div>
             )}
 

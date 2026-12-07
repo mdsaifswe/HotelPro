@@ -206,8 +206,17 @@ const cancelBooking = asyncHandler(async (req, res) => {
         throw new ApiError(403, 'Forbidden: you can only cancel your own reservations');
       }
 
-      if (booking.status === BOOKING_STATUSES.COMPLETED) {
-        throw new ApiError(400, 'Completed reservations cannot be cancelled');
+      if (
+        [
+          BOOKING_STATUSES.CHECKED_IN,
+          BOOKING_STATUSES.CHECKED_OUT,
+          BOOKING_STATUSES.COMPLETED,
+        ].includes(booking.status)
+      ) {
+        throw new ApiError(
+          400,
+          `Reservations with status '${booking.status}' cannot be cancelled`
+        );
       }
 
       if (booking.status === BOOKING_STATUSES.CANCELLED) {

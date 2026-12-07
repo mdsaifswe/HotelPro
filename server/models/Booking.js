@@ -65,6 +65,22 @@ const bookingSchema = new mongoose.Schema(
       maxlength: [500, 'Special requests cannot exceed 500 characters'],
       default: '',
     },
+    confirmedAt: {
+      type: Date,
+      default: null,
+    },
+    checkedInAt: {
+      type: Date,
+      default: null,
+    },
+    checkedOutAt: {
+      type: Date,
+      default: null,
+    },
+    completedAt: {
+      type: Date,
+      default: null,
+    },
     cancelledAt: {
       type: Date,
       default: null,

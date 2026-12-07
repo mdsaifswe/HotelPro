@@ -41,6 +41,19 @@ export const calculateNightsBetween = (checkInStr, checkOutStr) => {
   return diff > 0 ? diff : 0;
 };
 
+export const formatDateTime = (dateInput) => {
+  if (!dateInput) return '—';
+  const date = new Date(dateInput);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
 export const BOOKING_STATUS_META = {
   pending: {
     label: 'Pending',
@@ -49,6 +62,14 @@ export const BOOKING_STATUS_META = {
   confirmed: {
     label: 'Confirmed',
     badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+  },
+  checked_in: {
+    label: 'Checked In',
+    badgeClass: 'bg-indigo-100 text-indigo-800 border border-indigo-200',
+  },
+  checked_out: {
+    label: 'Checked Out',
+    badgeClass: 'bg-purple-100 text-purple-800 border border-purple-200',
   },
   cancelled: {
     label: 'Cancelled',

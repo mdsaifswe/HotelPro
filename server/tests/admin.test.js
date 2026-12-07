@@ -1,3 +1,4 @@
+const ReservationLock = require('../models/ReservationLock');
 const {
   request,
   app,
@@ -75,11 +76,13 @@ describe('Admin Dashboard, Status & User Management API', () => {
     expect(statsRes.body.stats.totalBookings).toBe(3);
     expect(statsRes.body.stats.confirmedBookings).toBe(1);
     expect(statsRes.body.stats.pendingBookings).toBe(1);
+    expect(statsRes.body.stats.checkedInBookings).toBe(0);
+    expect(statsRes.body.stats.occupancyRate).toBe(0);
     expect(statsRes.body.stats.cancelledBookings).toBe(1);
     expect(statsRes.body.stats.totalRevenue).toBe(1000);
   });
 
-  it('ADMIN-03 & ADMIN-04: prevents conflicting reactivation and invalid status transitions', async () => {
+  it('ADMIN-03 & ADMIN-04: enforces full booking lifecycle (pending->confirmed->checked_in->checked_out->completed), timestamps, locks & invalid transitions', async () => {
     const { token: adminToken } = await createAdminUser();
     const { token: guestToken } = await createGuestUser();
     const room = await createSampleRoom({ price: 150 });
@@ -100,6 +103,7 @@ describe('Admin Dashboard, Status & User Management API', () => {
       .post('/api/bookings')
       .set('Authorization', `Bearer ${guestToken}`)
       .send({ roomId: room._id.toString(), checkIn, checkOut, numberOfGuests: 1 });
+    const bookingBId = bB.body.booking._id;
 
     // Attempt to reactivate booking A -> must be rejected with 409 Conflict
     const reactivateConflict = await request(app)
@@ -108,18 +112,66 @@ describe('Admin Dashboard, Status & User Management API', () => {
       .send({ status: 'confirmed' });
     expect(reactivateConflict.status).toBe(409);
 
-    // Move booking B pending -> confirmed -> completed, then reject completed -> pending
-    await request(app)
-      .patch(`/api/admin/bookings/${bB.body.booking._id}/status`)
+    // Reject skipping confirmed -> completed directly
+    const confirmRes = await request(app)
+      .patch(`/api/admin/bookings/${bookingBId}/status`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ status: 'confirmed' });
-    await request(app)
-      .patch(`/api/admin/bookings/${bB.body.booking._id}/status`)
+    expect(confirmRes.status).toBe(200);
+    expect(confirmRes.body.booking.confirmedAt).toBeTruthy();
+
+    const skipCheckIn = await request(app)
+      .patch(`/api/admin/bookings/${bookingBId}/status`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ status: 'completed' });
+    expect(skipCheckIn.status).toBe(400);
+
+    // Check In (keeps locks & updates occupancy)
+    const checkInRes = await request(app)
+      .patch(`/api/admin/bookings/${bookingBId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'checked_in' });
+    expect(checkInRes.status).toBe(200);
+    expect(checkInRes.body.booking.status).toBe('checked_in');
+    expect(checkInRes.body.booking.checkedInAt).toBeTruthy();
+
+    const locksDuringStay = await ReservationLock.countDocuments({ booking: bookingBId });
+    expect(locksDuringStay).toBe(2);
+
+    const occStats = await request(app)
+      .get('/api/admin/dashboard')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(occStats.body.stats.checkedInBookings).toBe(1);
+    expect(occStats.body.stats.occupancyRate).toBe(100);
+
+    // Cannot cancel once checked_in
+    const cancelCheckedIn = await request(app)
+      .patch(`/api/bookings/${bookingBId}/cancel`)
+      .set('Authorization', `Bearer ${guestToken}`);
+    expect(cancelCheckedIn.status).toBe(400);
+
+    // Check Out (releases locks & stores checkedOutAt)
+    const checkOutRes = await request(app)
+      .patch(`/api/admin/bookings/${bookingBId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'checked_out' });
+    expect(checkOutRes.status).toBe(200);
+    expect(checkOutRes.body.booking.status).toBe('checked_out');
+    expect(checkOutRes.body.booking.checkedOutAt).toBeTruthy();
+
+    const locksAfterCheckOut = await ReservationLock.countDocuments({ booking: bookingBId });
+    expect(locksAfterCheckOut).toBe(0);
+
+    // Complete stay & reject completed -> pending
+    const completeRes = await request(app)
+      .patch(`/api/admin/bookings/${bookingBId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'completed' });
+    expect(completeRes.status).toBe(200);
+    expect(completeRes.body.booking.completedAt).toBeTruthy();
 
     const invalidTransition = await request(app)
-      .patch(`/api/admin/bookings/${bB.body.booking._id}/status`)
+      .patch(`/api/admin/bookings/${bookingBId}/status`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ status: 'pending' });
     expect(invalidTransition.status).toBe(400);

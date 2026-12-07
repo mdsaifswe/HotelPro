@@ -54,8 +54,14 @@ describe('HotelPro Frontend Components', () => {
   });
 
   it('renders StatusBadge labels correctly', () => {
-    render(<StatusBadge status="confirmed" />);
+    const { rerender } = render(<StatusBadge status="confirmed" />);
     expect(screen.getByText('Confirmed')).toBeInTheDocument();
+
+    rerender(<StatusBadge status="checked_in" />);
+    expect(screen.getByText('Checked In')).toBeInTheDocument();
+
+    rerender(<StatusBadge status="checked_out" />);
+    expect(screen.getByText('Checked Out')).toBeInTheDocument();
   });
 
   it('renders BookingForm with live night and total calculation', () => {

@@ -3,16 +3,25 @@ import { Eye, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { bookingService } from '../../services/bookingService';
 import { adminService } from '../../services/adminService';
-import { extractApiError, formatCurrency, formatDate } from '../../utils/formatters';
+import { extractApiError, formatCurrency, formatDate, formatDateTime, BOOKING_STATUS_META } from '../../utils/formatters';
 import LoadingSpinner from '../common/LoadingSpinner';
 import StatusBadge from '../common/StatusBadge';
 import ConfirmModal from '../common/ConfirmModal';
 
 const STATUS_TRANSITIONS = {
   pending: ['pending', 'confirmed', 'cancelled'],
-  confirmed: ['confirmed', 'completed', 'cancelled'],
+  confirmed: ['confirmed', 'checked_in', 'cancelled'],
+  checked_in: ['checked_in', 'checked_out'],
+  checked_out: ['checked_out', 'completed'],
   cancelled: ['cancelled', 'pending', 'confirmed'],
   completed: ['completed'],
+};
+
+const QUICK_NEXT_ACTION = {
+  pending: { status: 'confirmed', label: 'Confirm', btnClass: 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
+  confirmed: { status: 'checked_in', label: 'Check In', btnClass: 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100' },
+  checked_in: { status: 'checked_out', label: 'Check Out', btnClass: 'border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100' },
+  checked_out: { status: 'completed', label: 'Complete', btnClass: 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100' },
 };
 
 const AdminBookingsTab = () => {
@@ -96,6 +105,8 @@ const AdminBookingsTab = () => {
           <option value="all">All Statuses</option>
           <option value="pending">Pending</option>
           <option value="confirmed">Confirmed</option>
+          <option value="checked_in">Checked In</option>
+          <option value="checked_out">Checked Out</option>
           <option value="completed">Completed</option>
           <option value="cancelled">Cancelled</option>
         </select>
@@ -161,6 +172,22 @@ const AdminBookingsTab = () => {
                       </td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center justify-end gap-2">
+                          {QUICK_NEXT_ACTION[booking.status] && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleStatusChange(
+                                  booking._id,
+                                  QUICK_NEXT_ACTION[booking.status].status
+                                )
+                              }
+                              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                                QUICK_NEXT_ACTION[booking.status].btnClass
+                              }`}
+                            >
+                              {QUICK_NEXT_ACTION[booking.status].label}
+                            </button>
+                          )}
                           <select
                             aria-label={`Change status for booking ${booking._id}`}
                             value={booking.status}
@@ -170,7 +197,7 @@ const AdminBookingsTab = () => {
                           >
                             {options.map((st) => (
                               <option key={st} value={st}>
-                                {st.charAt(0).toUpperCase() + st.slice(1)}
+                                {BOOKING_STATUS_META[st]?.label || st}
                               </option>
                             ))}
                           </select>
@@ -259,6 +286,18 @@ const AdminBookingsTab = () => {
                 <span className="text-slate-500">Status</span>
                 <StatusBadge status={selectedBooking.status} />
               </div>
+              {selectedBooking.checkedInAt && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Checked In At</span>
+                  <span className="text-slate-800">{formatDateTime(selectedBooking.checkedInAt)}</span>
+                </div>
+              )}
+              {selectedBooking.checkedOutAt && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Checked Out At</span>
+                  <span className="text-slate-800">{formatDateTime(selectedBooking.checkedOutAt)}</span>
+                </div>
+              )}
               {selectedBooking.specialRequests && (
                 <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
                   <strong className="block text-slate-900">Special Requests:</strong>

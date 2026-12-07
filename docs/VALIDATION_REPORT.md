@@ -12,9 +12,9 @@
 | :--- | :--- | :--- | :--- |
 | Server ESLint | `npm --prefix server run lint` | **Passed** | Exit code `0`, 0 errors, 0 warnings |
 | Client ESLint | `npm --prefix client run lint` | **Passed** | Exit code `0`, 0 errors, 0 warnings |
-| Backend Automated Tests | `npm --prefix server test` | **Passed** | 4/4 suites, 24/24 tests passed (`MongoMemoryReplSet`, `29.12s`) |
-| Frontend Component Tests | `npm --prefix client test` | **Passed** | 1/1 suite, 4/4 tests passed (`Vitest` + RTL, `7.99s`) |
-| Frontend Production Build | `npm --prefix client run build` | **Passed** | `vite build` succeeded (`dist/assets/index-Djw71_mx.js` `365.43 kB`) |
+| Backend Automated Tests | `npm test` (`server`) | **Passed** | 4/4 suites, 24/24 tests passed (`MongoMemoryReplSet`, `68.81s`), including full booking lifecycle (`pending -> confirmed -> checked_in -> checked_out -> completed`) & occupancy metrics |
+| Frontend Component Tests | `npm test` (`client`) | **Passed** | 1/1 suite, 4/4 tests passed (`Vitest` + RTL, `14.87s`) |
+| Frontend Production Build | `npm run build` | **Passed** | `vite build` succeeded (`dist/assets/index-CcX8v9Wd.js` `368.50 kB`) |
 | Backend Entry & Seed Syntax | `node -c server/server.js; node -c server/scripts/seed.js` | **Passed** | Exit code `0` |
 | 15 DOCX/PDF Validation | `AdmZip` + `pdf-parse` verification script | **Passed** | 12/12 DOCX XML verified, 3/3 PDF parsed (`3`, `5`, `3` pages) |
 | Live `seed.js` Execution | `npm run seed` against standalone `mongod` | **Blocked by environment** | No local `mongod` binary or Docker daemon available on `PATH` |
