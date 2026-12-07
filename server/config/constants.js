@@ -1,0 +1,55 @@
+const ROLES = Object.freeze({
+  GUEST: 'guest',
+  ADMIN: 'admin',
+});
+
+const BOOKING_STATUSES = Object.freeze({
+  PENDING: 'pending',
+  CONFIRMED: 'confirmed',
+  CANCELLED: 'cancelled',
+  COMPLETED: 'completed',
+});
+
+const BLOCKING_STATUSES = Object.freeze([
+  BOOKING_STATUSES.PENDING,
+  BOOKING_STATUSES.CONFIRMED,
+]);
+
+// Revenue includes all non-cancelled bookings (pending, confirmed, completed)
+const REVENUE_STATUSES = Object.freeze([
+  BOOKING_STATUSES.PENDING,
+  BOOKING_STATUSES.CONFIRMED,
+  BOOKING_STATUSES.COMPLETED,
+]);
+
+const ALLOWED_STATUS_TRANSITIONS = Object.freeze({
+  [BOOKING_STATUSES.PENDING]: [BOOKING_STATUSES.CONFIRMED, BOOKING_STATUSES.CANCELLED],
+  [BOOKING_STATUSES.CONFIRMED]: [BOOKING_STATUSES.COMPLETED, BOOKING_STATUSES.CANCELLED],
+  [BOOKING_STATUSES.CANCELLED]: [BOOKING_STATUSES.PENDING, BOOKING_STATUSES.CONFIRMED],
+  [BOOKING_STATUSES.COMPLETED]: [],
+});
+
+const ROOM_CATEGORIES = Object.freeze([
+  'Standard',
+  'Deluxe',
+  'Premium',
+  'Executive',
+  'Family',
+  'Luxury',
+  'Sea View',
+  'Presidential',
+]);
+
+const MAX_BOOKING_NIGHTS = 90;
+const MAX_ADVANCE_DAYS = 730;
+
+module.exports = {
+  ROLES,
+  BOOKING_STATUSES,
+  BLOCKING_STATUSES,
+  REVENUE_STATUSES,
+  ALLOWED_STATUS_TRANSITIONS,
+  ROOM_CATEGORIES,
+  MAX_BOOKING_NIGHTS,
+  MAX_ADVANCE_DAYS,
+};

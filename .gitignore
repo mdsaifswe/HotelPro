@@ -1,0 +1,55 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+!client/.env.example
+!server/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+# Build outputs
+client/dist/
+client/build/
+dist/
+build/
+
+# Test & coverage
+coverage/
+client/coverage/
+server/coverage/
+.nyc_output/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Temporary & scratch files
+tmp/
+temp/
+*.tmp
+*.bak
+scripts_tmp/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Archives (keep deliverable ZIP)
+*.zip
+!HotelPro_Complete_Project.zip
