@@ -1,12 +1,12 @@
 const dotenv = require('dotenv');
 const path = require('path');
 
-dotenv.config({ path: path.resolve(__dirname, '.env') });
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
-const { connectDB, disconnectDB } = require('./config/db');
-const User = require('./models/User');
-const Room = require('./models/Room');
-const { ROLES } = require('./config/constants');
+const { connectDB, disconnectDB } = require('../config/db');
+const User = require('../models/User');
+const Room = require('../models/Room');
+const { ROLES } = require('../config/constants');
 
 const SAMPLE_ROOMS = [
   {
